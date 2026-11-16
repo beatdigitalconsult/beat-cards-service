@@ -1,7 +1,7 @@
 {
   "name": "beat-cards-hosting-service",
-  "version": "2.4.1",
-  "description": "Beat Management System (by Beat Digital Consult) — hosted companion service for Digital Business Cards, AI proposal generation, email sending, real-time collaboration, and Ghana payment gateway integrations (Paystack, Hubtel, ExpressPay).",
+  "version": "2.4.2",
+  "description": "Beat Management System hosted service for Digital Business Cards, tenant password recovery, AI proposals, email, real-time collaboration, and payment integrations.",
   "main": "server.js",
   "engines": {
     "node": ">=18.0.0"

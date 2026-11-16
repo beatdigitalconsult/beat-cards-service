@@ -9,8 +9,8 @@ A small, always-online web service that backs the parts of BMS
 that genuinely need a server: permanent public links for Digital
 Business Cards (with a full profile page — contact details, Save
 Contact, Call, Email, WhatsApp), owner approval/revocation of the
-card add-on, the AI Business Proposal generator, real email
-sending (SMTP/SendGrid), and real payment gateway checkout
+card add-on, tenant password recovery, the AI Business Proposal
+generator, real email sending (SMTP/SendGrid), and payment gateway checkout
 (Paystack, Hubtel, ExpressPay).
 
 This piece MUST be deployed online (it is the "hosted" part of
@@ -27,10 +27,27 @@ the whole job, and they take about 10 minutes the first time.
 
 ENVIRONMENT VARIABLES
 ------------------------------------------------------------
-  ADMIN_KEY           (required) — protects the card-approval
-                       and audit-log admin endpoints. Generate
+  ADMIN_KEY           (required) — protects administrative license,
+                       card-approval, and password-reset actions. Generate
                        with:
                        node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+
+  PUBLIC_BASE_URL     (required for password reset) — the public HTTPS
+                       root URL of this service, e.g.
+                       https://card.example.com. Reset links are not
+                       sent over plain HTTP.
+
+  PASSWORD_RESET_FROM_EMAIL (required for reset email) — a sender address
+                       verified with your mail provider.
+  PASSWORD_RESET_FROM_NAME  (optional) — display name; defaults to
+                       Beat Digital Consult.
+  PASSWORD_RESET_SENDGRID_API_KEY (optional) — server-side SendGrid key.
+                       SENDGRID_API_KEY is also accepted.
+
+  SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS
+                       (optional alternative to SendGrid) — configure
+                       server-side SMTP delivery for password reset emails.
+                       Keep credentials in the host's secret manager.
 
   ANTHROPIC_API_KEY   (optional) — only needed for the AI
                        Business Proposal generator (Proposals
@@ -40,17 +57,36 @@ ENVIRONMENT VARIABLES
                        generic error.
 
   MONGODB_URI         (optional but recommended) — persists cards,
-                       licenses, and the audit/business-audit log
+                       licenses, tenant account hashes, reset tokens,
+                       and audit/business-audit logs
                        across restarts. Without it, data lives in
                        a local JSON file that resets if the host
                        wipes the filesystem (e.g. Render free tier
                        redeploys).
 
-  Note: SMTP/SendGrid credentials and Paystack/Hubtel/ExpressPay
-  keys are NOT server environment variables — each business
-  enters their own in BMS Settings, and those travel with each
-  request rather than being stored on this server. Nothing to
-  configure here for those.
+  Note: normal customer email and payment requests still use the
+  business's own credentials sent per request. Administrator password
+  reset emails are different: their SMTP/SendGrid credentials must be
+  configured on this hosted service and are never stored in browser
+  settings.
+
+TENANT PASSWORD RECOVERY (APPLICATION 6.11.6 / SERVICE 2.4.2)
+------------------------------------------------------------
+The owner-only License Management page can send a one-time password
+reset link to the verified customer email stored on that license. The
+link expires after 60 minutes, is single-use, and the server stores only
+its SHA-256 hash. The reset form lets the client choose a new sign-in
+email and password; passwords are stored as PBKDF2 hashes. Customer
+business records remain in the browser's local storage and are not
+uploaded by this feature.
+
+Deploy both application 6.11.6 and hosted service 2.4.2. Before sending
+links, save the client's verified email on their license and sync the
+license from the owner app. Configure HTTPS plus one mail provider above.
+Existing clients are migrated to hosted sign-in after a successful login
+from the updated app. The app retains local sign-in fallback while the
+hosted service is unreachable; a reset takes effect on the updated app
+when it can reach the hosted service.
 
 ------------------------------------------------------------
 OPTION A — DEPLOY ON RENDER.COM (recommended, has a free tier)

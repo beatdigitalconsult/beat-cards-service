@@ -226,24 +226,24 @@ async function loadDB() {
   if (mongoCollection) {
     try {
       const doc = await mongoCollection.findOne({ _id: 'db' });
-      if (doc) return { cards: doc.cards || {}, packages: doc.packages || {}, auditLog: doc.auditLog || [], licenses: doc.licenses || {}, hubtelStatus: doc.hubtelStatus || {}, businessAuditLog: doc.businessAuditLog || [], portals: doc.portals || {}, surveys: doc.surveys || {}, surveyResponses: doc.surveyResponses || {}, teamChat: doc.teamChat || {}, recordComments: doc.recordComments || {}, publicApiData: doc.publicApiData || {}, updates: doc.updates || [], adminKey: doc.adminKey || '', mobilePairings: doc.mobilePairings || {}, mobileSessions: doc.mobileSessions || {}, mobilePayments: doc.mobilePayments || [] };
-      return { cards: {}, packages: {}, auditLog: [], licenses: {}, hubtelStatus: {}, businessAuditLog: [], portals: {}, surveys: {}, surveyResponses: {}, teamChat: {}, recordComments: {}, publicApiData: {}, updates: [], adminKey: '', mobilePairings: {}, mobileSessions: {}, mobilePayments: [] };
+      if (doc) return { cards: doc.cards || {}, packages: doc.packages || {}, auditLog: doc.auditLog || [], licenses: doc.licenses || {}, tenantAccounts: doc.tenantAccounts || {}, passwordResetTokens: doc.passwordResetTokens || [], hubtelStatus: doc.hubtelStatus || {}, businessAuditLog: doc.businessAuditLog || [], portals: doc.portals || {}, surveys: doc.surveys || {}, surveyResponses: doc.surveyResponses || {}, teamChat: doc.teamChat || {}, recordComments: doc.recordComments || {}, publicApiData: doc.publicApiData || {}, updates: doc.updates || [], adminKey: doc.adminKey || '', mobilePairings: doc.mobilePairings || {}, mobileSessions: doc.mobileSessions || {}, mobilePayments: doc.mobilePayments || [] };
+      return { cards: {}, packages: {}, auditLog: [], licenses: {}, tenantAccounts: {}, passwordResetTokens: [], hubtelStatus: {}, businessAuditLog: [], portals: {}, surveys: {}, surveyResponses: {}, teamChat: {}, recordComments: {}, publicApiData: {}, updates: [], adminKey: '', mobilePairings: {}, mobileSessions: {}, mobilePayments: [] };
     } catch (e) {
       console.error('MongoDB load error, falling back to local file for this boot:', e.message);
     }
   }
   try {
-    if (!fs.existsSync(DB_PATH)) return { cards: {}, packages: {}, auditLog: [], licenses: {}, hubtelStatus: {}, businessAuditLog: [], portals: {}, surveys: {}, surveyResponses: {}, teamChat: {}, recordComments: {}, publicApiData: {}, updates: [], adminKey: '', mobilePairings: {}, mobileSessions: {}, mobilePayments: [] };
+    if (!fs.existsSync(DB_PATH)) return { cards: {}, packages: {}, auditLog: [], licenses: {}, tenantAccounts: {}, passwordResetTokens: [], hubtelStatus: {}, businessAuditLog: [], portals: {}, surveys: {}, surveyResponses: {}, teamChat: {}, recordComments: {}, publicApiData: {}, updates: [], adminKey: '', mobilePairings: {}, mobileSessions: {}, mobilePayments: [] };
     const raw = fs.readFileSync(DB_PATH, 'utf8');
     const parsed = JSON.parse(raw || '{}');
-    return { cards: parsed.cards || {}, packages: parsed.packages || {}, auditLog: parsed.auditLog || [], licenses: parsed.licenses || {}, hubtelStatus: parsed.hubtelStatus || {}, businessAuditLog: parsed.businessAuditLog || [], portals: parsed.portals || {}, surveys: parsed.surveys || {}, surveyResponses: parsed.surveyResponses || {}, teamChat: parsed.teamChat || {}, recordComments: parsed.recordComments || {}, publicApiData: parsed.publicApiData || {}, updates: parsed.updates || [], adminKey: parsed.adminKey || '', mobilePairings: parsed.mobilePairings || {}, mobileSessions: parsed.mobileSessions || {}, mobilePayments: parsed.mobilePayments || [] };
+    return { cards: parsed.cards || {}, packages: parsed.packages || {}, auditLog: parsed.auditLog || [], licenses: parsed.licenses || {}, tenantAccounts: parsed.tenantAccounts || {}, passwordResetTokens: parsed.passwordResetTokens || [], hubtelStatus: parsed.hubtelStatus || {}, businessAuditLog: parsed.businessAuditLog || [], portals: parsed.portals || {}, surveys: parsed.surveys || {}, surveyResponses: parsed.surveyResponses || {}, teamChat: parsed.teamChat || {}, recordComments: parsed.recordComments || {}, publicApiData: parsed.publicApiData || {}, updates: parsed.updates || [], adminKey: parsed.adminKey || '', mobilePairings: parsed.mobilePairings || {}, mobileSessions: parsed.mobileSessions || {}, mobilePayments: parsed.mobilePayments || [] };
   } catch (e) {
     console.error('DB load error, starting with an empty store:', e.message);
-    return { cards: {}, packages: {}, auditLog: [], licenses: {}, hubtelStatus: {}, businessAuditLog: [], portals: {}, surveys: {}, surveyResponses: {}, teamChat: {}, recordComments: {}, publicApiData: {}, updates: [], adminKey: '', mobilePairings: {}, mobileSessions: {}, mobilePayments: [] };
+    return { cards: {}, packages: {}, auditLog: [], licenses: {}, tenantAccounts: {}, passwordResetTokens: [], hubtelStatus: {}, businessAuditLog: [], portals: {}, surveys: {}, surveyResponses: {}, teamChat: {}, recordComments: {}, publicApiData: {}, updates: [], adminKey: '', mobilePairings: {}, mobileSessions: {}, mobilePayments: [] };
   }
 }
 
-let DB = { cards: {}, packages: {}, auditLog: [], licenses: {}, hubtelStatus: {}, businessAuditLog: [], portals: {}, surveys: {}, surveyResponses: {}, teamChat: {}, recordComments: {}, publicApiData: {}, adminKey: '', mobilePairings: {}, mobileSessions: {}, mobilePayments: [] }; // populated for real just before the server starts listening — see boot() below
+let DB = { cards: {}, packages: {}, auditLog: [], licenses: {}, tenantAccounts: {}, passwordResetTokens: [], hubtelStatus: {}, businessAuditLog: [], portals: {}, surveys: {}, surveyResponses: {}, teamChat: {}, recordComments: {}, publicApiData: {}, adminKey: '', mobilePairings: {}, mobileSessions: {}, mobilePayments: [] }; // populated for real just before the server starts listening — see boot() below
 let saveTimer = null;
 function saveDB() {
   clearTimeout(saveTimer);
@@ -260,7 +260,7 @@ function saveDB() {
       try {
         await mongoCollection.updateOne(
           { _id: 'db' },
-          { $set: { cards: DB.cards, packages: DB.packages, auditLog: DB.auditLog || [], licenses: DB.licenses || {}, hubtelStatus: DB.hubtelStatus || {}, businessAuditLog: DB.businessAuditLog || [], portals: DB.portals || {}, surveys: DB.surveys || {}, surveyResponses: DB.surveyResponses || {}, teamChat: DB.teamChat || {}, recordComments: DB.recordComments || {}, publicApiData: DB.publicApiData || {}, updates: DB.updates || [], adminKey: DB.adminKey || '', mobilePairings: DB.mobilePairings || {}, mobileSessions: DB.mobileSessions || {}, mobilePayments: DB.mobilePayments || [], updatedAt: new Date() } },
+          { $set: { cards: DB.cards, packages: DB.packages, auditLog: DB.auditLog || [], licenses: DB.licenses || {}, tenantAccounts: DB.tenantAccounts || {}, passwordResetTokens: DB.passwordResetTokens || [], hubtelStatus: DB.hubtelStatus || {}, businessAuditLog: DB.businessAuditLog || [], portals: DB.portals || {}, surveys: DB.surveys || {}, surveyResponses: DB.surveyResponses || {}, teamChat: DB.teamChat || {}, recordComments: DB.recordComments || {}, publicApiData: DB.publicApiData || {}, updates: DB.updates || [], adminKey: DB.adminKey || '', mobilePairings: DB.mobilePairings || {}, mobileSessions: DB.mobileSessions || {}, mobilePayments: DB.mobilePayments || [], updatedAt: new Date() } },
           { upsert: true }
         );
       } catch (e) {
@@ -1031,18 +1031,98 @@ app.post('/api/license/:key/checkin', (req, res) => {
   res.json({ ok: true, found: true, status: 'active', plan: lic.plan, maxInstalls: lic.maxInstalls, expiresAt: lic.expiresAt, claimed: true });
 });
 
+const TENANT_PASSWORD_ITERATIONS = 150000;
+const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
+const tenantAuthLimiter = makeRateLimiter({ windowMs: 15 * 60 * 1000, max: 12 });
+
+function normalizeAccountEmail(value) {
+  return String(value || '').trim().toLowerCase();
+}
+
+function isValidAccountEmail(value) {
+  return typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function hashTenantPassword(email, password) {
+  const salt = crypto.randomBytes(16);
+  const derived = crypto.pbkdf2Sync(`${normalizeAccountEmail(email)}:${password}`, salt, TENANT_PASSWORD_ITERATIONS, 32, 'sha256');
+  return `pbkdf2$${TENANT_PASSWORD_ITERATIONS}$${salt.toString('hex')}$${derived.toString('hex')}`;
+}
+
+function verifyTenantPassword(email, password, encoded) {
+  const parts = String(encoded || '').split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  const iterations = Number(parts[1]);
+  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000
+      || !/^[a-f0-9]{32}$/i.test(parts[2]) || !/^[a-f0-9]{64}$/i.test(parts[3])) return false;
+  const expected = Buffer.from(parts[3], 'hex');
+  const actual = crypto.pbkdf2Sync(`${normalizeAccountEmail(email)}:${password}`, Buffer.from(parts[2], 'hex'), iterations, 32, 'sha256');
+  return expected.length === actual.length && crypto.timingSafeEqual(actual, expected);
+}
+
+function maskAccountEmail(email) {
+  const [local = '', domain = ''] = String(email || '').split('@');
+  return `${local.slice(0, 1)}***@${domain}`;
+}
+
+async function sendTenantPasswordResetEmail(email, resetUrl, businessName) {
+  const from = process.env.PASSWORD_RESET_FROM_EMAIL || process.env.SMTP_USER || '';
+  const fromName = process.env.PASSWORD_RESET_FROM_NAME || BRAND.company;
+  if (!from || !isValidAccountEmail(from)) throw new Error('Password reset sender is not configured.');
+  const subject = 'Reset your Beat Management System password';
+  const greeting = businessName ? `for ${businessName}` : 'for your account';
+  const text = `A password reset was requested ${greeting}. Use this one-time link within 60 minutes:\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`;
+  const html = `<p>A password reset was requested ${esc(greeting)}.</p><p>This one-time link expires in 60 minutes:</p><p><a href="${esc(resetUrl)}">Reset your BMS password</a></p><p>If you did not request this, you can ignore this email.</p>`;
+  const sendgridKey = process.env.PASSWORD_RESET_SENDGRID_API_KEY || process.env.SENDGRID_API_KEY || '';
+
+  if (sendgridKey) {
+    const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${sendgridKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        personalizations: [{ to: [{ email }] }],
+        from: { email: from, name: fromName },
+        subject,
+        content: [{ type: 'text/plain', value: text }, { type: 'text/html', value: html }]
+      })
+    });
+    if (!response.ok) throw new Error(`SendGrid rejected the reset email (${response.status}).`);
+    return;
+  }
+
+  const { SMTP_HOST, SMTP_USER, SMTP_PASS } = process.env;
+  if (SMTP_HOST && SMTP_USER && SMTP_PASS) {
+    const nodemailer = require('nodemailer');
+    const transporter = nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: String(process.env.SMTP_SECURE || '').toLowerCase() === 'true',
+      auth: { user: SMTP_USER, pass: SMTP_PASS }
+    });
+    await transporter.sendMail({ from: `"${fromName}" <${from}>`, to: email, subject, text, html });
+    return;
+  }
+  throw new Error('Password reset email delivery is not configured.');
+}
+
 // Admin: provision / update a license record. The owner app calls
 // this right after generating a key locally, so a brand-new client
 // machine (whose local storage has never heard of this key) has
 // something authoritative to check in against.
 app.post('/api/admin/licenses', requireAdmin, (req, res) => {
-  const { key, businessName, plan, maxInstalls, expiresAt } = req.body || {};
+  const { key, businessName, customerName, customerEmail, plan, maxInstalls, expiresAt } = req.body || {};
   const parsed = parseLicenseKey(key);
   if (!parsed) return res.status(400).json({ ok: false, error: 'Invalid license key format.' });
+  const normalizedEmail = normalizeAccountEmail(customerEmail);
+  if (normalizedEmail && !isValidAccountEmail(normalizedEmail)) {
+    return res.status(400).json({ ok: false, error: 'Customer email is not valid.' });
+  }
   const existing = DB.licenses[parsed.key];
   DB.licenses[parsed.key] = {
     key: parsed.key,
     businessName: businessName || existing?.businessName || '',
+    customerName: customerName !== undefined ? String(customerName || '').trim().slice(0, 160) : (existing?.customerName || ''),
+    customerEmail: customerEmail !== undefined ? normalizedEmail : (existing?.customerEmail || ''),
     plan: plan || existing?.plan || parsed.plan,
     maxInstalls: maxInstalls || existing?.maxInstalls || 1,
     status: existing?.status || 'active',
@@ -1099,6 +1179,196 @@ app.post('/api/admin/licenses/:key/transfer', requireAdmin, (req, res) => {
 
 app.get('/api/admin/licenses', requireAdmin, (req, res) => {
   res.json({ ok: true, licenses: DB.licenses });
+});
+
+app.post('/api/tenant/account/register', tenantAuthLimiter, (req, res) => {
+  const licenseKey = requireActivatedDevice(req, res);
+  if (!licenseKey) return;
+  const email = normalizeAccountEmail(req.body?.email);
+  const password = String(req.body?.password || '');
+  const businessName = String(req.body?.businessName || '').trim().slice(0, 160);
+  const adminName = String(req.body?.adminName || '').trim().slice(0, 120);
+  if (!isValidAccountEmail(email) || password.length < 6 || password.length > 128 || !businessName || !adminName) {
+    return res.status(400).json({ ok: false, error: 'Valid account details are required.' });
+  }
+  DB.tenantAccounts = DB.tenantAccounts || {};
+  if (DB.tenantAccounts[licenseKey]) {
+    return res.status(409).json({ ok: false, error: 'A hosted account already exists for this license.' });
+  }
+  const pendingReset = (DB.passwordResetTokens || []).some(item =>
+    item.licenseKey === licenseKey && Date.parse(item.expiresAt) > Date.now()
+  );
+  if (pendingReset) {
+    return res.status(409).json({ ok: false, resetPending: true, error: 'Use the pending password reset link before signing in.' });
+  }
+  DB.tenantAccounts[licenseKey] = {
+    email,
+    passwordHash: hashTenantPassword(email, password),
+    businessName,
+    adminName,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  saveDB();
+  res.status(201).json({ ok: true });
+});
+
+app.post('/api/tenant/auth', tenantAuthLimiter, (req, res) => {
+  const licenseKey = requireActivatedDevice(req, res);
+  if (!licenseKey) return;
+  const email = normalizeAccountEmail(req.body?.email);
+  const password = String(req.body?.password || '');
+  if (!email || !password || password.length > 128) {
+    return res.status(400).json({ ok: false, error: 'Email and password are required.' });
+  }
+  const account = DB.tenantAccounts?.[licenseKey];
+  if (!account) {
+    const pendingReset = (DB.passwordResetTokens || []).some(item =>
+      item.licenseKey === licenseKey && Date.parse(item.expiresAt) > Date.now()
+    );
+    return pendingReset
+      ? res.status(409).json({ ok: false, resetPending: true, error: 'Use the pending password reset link before signing in.' })
+      : res.status(404).json({ ok: false, unregistered: true });
+  }
+  if (email !== account.email || !verifyTenantPassword(email, password, account.passwordHash)) {
+    return res.status(401).json({ ok: false, accountExists: true, error: 'Email or password is incorrect.' });
+  }
+  return res.json({
+    ok: true,
+    account: { email: account.email, businessName: account.businessName, adminName: account.adminName }
+  });
+});
+
+app.post('/api/admin/licenses/:key/password-reset', tenantAuthLimiter, requireAdmin, async (req, res) => {
+  const parsed = parseLicenseKey(req.params.key);
+  const license = parsed && DB.licenses[parsed.key];
+  if (!license) return res.status(404).json({ ok: false, error: 'License not found on the hosting server.' });
+  const email = normalizeAccountEmail(license.customerEmail);
+  if (!isValidAccountEmail(email)) {
+    return res.status(400).json({ ok: false, error: 'Save a verified customer email on this license, then sync it to the hosting server.' });
+  }
+
+  let token;
+  let resetUrl;
+  let tokenHash;
+  try {
+    if (!PUBLIC_BASE_URL) {
+      return res.status(503).json({ ok: false, error: 'Set the public HTTPS service URL in PUBLIC_BASE_URL before sending reset links.' });
+    }
+    const base = new URL(PUBLIC_BASE_URL);
+    if (base.protocol !== 'https:') {
+      return res.status(503).json({ ok: false, error: 'Password reset links require a public HTTPS service URL.' });
+    }
+    token = crypto.randomBytes(32).toString('base64url');
+    resetUrl = new URL('/reset-password', base);
+    resetUrl.searchParams.set('token', token);
+    tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const now = Date.now();
+    DB.passwordResetTokens = (DB.passwordResetTokens || [])
+      .filter(item => Date.parse(item.expiresAt) > now);
+    DB.passwordResetTokens.push({
+      licenseKey: parsed.key,
+      tokenHash,
+      expiresAt: new Date(now + PASSWORD_RESET_TTL_MS).toISOString(),
+      createdAt: new Date(now).toISOString()
+    });
+    saveDB();
+    await sendTenantPasswordResetEmail(email, resetUrl.href, license.businessName || license.customerName || '');
+  } catch (error) {
+    DB.passwordResetTokens = (DB.passwordResetTokens || []).filter(item => item.tokenHash !== tokenHash);
+    saveDB();
+    console.error('Password reset email delivery failed:', error.message);
+    return res.status(503).json({ ok: false, error: 'Could not send the reset email. Check HTTPS and the password-reset mail settings on the hosting service.' });
+  }
+
+  DB.passwordResetTokens = (DB.passwordResetTokens || []).filter(item =>
+    item.licenseKey !== parsed.key || item.tokenHash === tokenHash
+  );
+  DB.auditLog = DB.auditLog || [];
+  DB.auditLog.unshift({ at: new Date().toISOString(), action: 'tenant-password-reset-sent', licenseKey: parsed.key });
+  DB.auditLog = DB.auditLog.slice(0, 500);
+  saveDB();
+  return res.json({
+    ok: true,
+    recipient: maskAccountEmail(email),
+    expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS).toISOString()
+  });
+});
+
+app.get('/reset-password', (req, res) => {
+  res.set({
+    'Cache-Control': 'no-store, private',
+    'Referrer-Policy': 'no-referrer',
+    'X-Robots-Tag': 'noindex, nofollow'
+  });
+  res.type('html').send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reset BMS Password</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f5fb;color:#172033;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.box{width:min(440px,calc(100% - 32px));padding:28px;background:#fff;border:1px solid #dce2ed;border-radius:16px;box-shadow:0 16px 48px #18213a16}
+h1{margin:0 0 8px;font-size:23px}p{color:#667085;margin:0 0 18px}.field{display:block;margin:14px 0 6px;font-weight:650}
+input{width:100%;padding:12px;border:1px solid #cbd3e1;border-radius:8px;font:inherit}button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:8px;background:#1e1eb8;color:#fff;font:700 15px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer}
+#status{margin-top:14px;min-height:24px;color:#b42318}.ok{color:#027a48!important}.hint{font-size:12px;color:#667085;margin-top:5px}
+</style></head><body><main class="box"><h1>Reset your BMS password</h1>
+<p>Choose the sign-in email and password you want to use. This link can be used once and expires after 60 minutes.</p>
+<form id="resetForm"><label class="field" for="email">Sign-in email</label><input id="email" type="email" autocomplete="email" maxlength="254" required>
+<label class="field" for="password">New password</label><input id="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+<div class="hint">Use at least 8 characters.</div><label class="field" for="confirm">Confirm new password</label>
+<input id="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+<button id="submit" type="submit">Set new password</button><div id="status" role="status" aria-live="polite"></div></form></main>
+<script>
+const form=document.getElementById('resetForm'),status=document.getElementById('status'),button=document.getElementById('submit');
+const token=new URLSearchParams(location.search).get('token')||'';
+history.replaceState(null,'','/reset-password');
+form.addEventListener('submit',async event=>{event.preventDefault();status.className='';status.textContent='';
+const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value,confirm=document.getElementById('confirm').value;
+if(!token){status.textContent='This link is missing its reset code. Ask your administrator for a new link.';return}
+if(password!==confirm){status.textContent='The passwords do not match.';return}
+button.disabled=true;button.textContent='Updating…';
+try{const response=await fetch('/api/account/recovery/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,email,password})});
+const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||'This link is invalid or has expired.');
+ status.className='ok';status.textContent='Password updated. You can now sign in to BMS with the email above.';
+ document.getElementById('password').value='';document.getElementById('confirm').value='';
+ button.disabled=true;button.textContent='Password updated';return;
+}catch(error){status.textContent=error.message||'Could not update the password.';button.disabled=false;button.textContent='Set new password'}
+});
+</script></body></html>`);
+});
+
+app.post('/api/account/recovery/complete', tenantAuthLimiter, (req, res) => {
+  const token = String(req.body?.token || '');
+  const email = normalizeAccountEmail(req.body?.email);
+  const password = String(req.body?.password || '');
+  if (!/^[A-Za-z0-9_-]{40,}$/.test(token) || !isValidAccountEmail(email) || password.length < 8 || password.length > 128) {
+    return res.status(400).json({ ok: false, error: 'Enter a valid email and a password of at least 8 characters.' });
+  }
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const now = Date.now();
+  const reset = (DB.passwordResetTokens || []).find(item =>
+    item.tokenHash === tokenHash && Date.parse(item.expiresAt) > now
+  );
+  if (!reset) {
+    return res.status(400).json({ ok: false, error: 'This reset link is invalid, expired, or already used. Ask your administrator for a new link.' });
+  }
+  const license = DB.licenses?.[reset.licenseKey];
+  if (!license) return res.status(400).json({ ok: false, error: 'The account linked to this reset link is no longer available.' });
+  const previous = DB.tenantAccounts?.[reset.licenseKey] || {};
+  DB.tenantAccounts = DB.tenantAccounts || {};
+  DB.tenantAccounts[reset.licenseKey] = {
+    email,
+    passwordHash: hashTenantPassword(email, password),
+    businessName: previous.businessName || license.businessName || license.customerName || '',
+    adminName: previous.adminName || license.customerName || '',
+    createdAt: previous.createdAt || new Date(now).toISOString(),
+    updatedAt: new Date(now).toISOString(),
+    lastResetAt: new Date(now).toISOString()
+  };
+  DB.passwordResetTokens = DB.passwordResetTokens.filter(item => item.licenseKey !== reset.licenseKey);
+  DB.auditLog = DB.auditLog || [];
+  DB.auditLog.unshift({ at: new Date(now).toISOString(), action: 'tenant-password-reset-completed', licenseKey: reset.licenseKey });
+  DB.auditLog = DB.auditLog.slice(0, 500);
+  saveDB();
+  return res.json({ ok: true });
 });
 
 // Return one authoritative record so the desktop app can verify a revoke
