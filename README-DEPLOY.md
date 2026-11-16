@@ -70,7 +70,7 @@ ENVIRONMENT VARIABLES
   configured on this hosted service and are never stored in browser
   settings.
 
-TENANT PASSWORD RECOVERY (APPLICATION 6.11.6 / SERVICE 2.4.2)
+TENANT PASSWORD RECOVERY (APPLICATION 6.11.7 / SERVICE 2.4.2)
 ------------------------------------------------------------
 The owner-only License Management page can send a one-time password
 reset link to the verified customer email stored on that license. The
@@ -80,7 +80,7 @@ email and password; passwords are stored as PBKDF2 hashes. Customer
 business records remain in the browser's local storage and are not
 uploaded by this feature.
 
-Deploy both application 6.11.6 and hosted service 2.4.2. Before sending
+Deploy application 6.11.7 with hosted service 2.4.2. Before sending
 links, save the client's verified email on their license and sync the
 license from the owner app. Configure HTTPS plus one mail provider above.
 Existing clients are migrated to hosted sign-in after a successful login
