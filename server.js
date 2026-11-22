@@ -1445,6 +1445,13 @@ app.get('/api/admin/card-packages', requireAdmin, (req, res) => {
   res.json({ ok: true, packages: DB.packages, cardCounts });
 });
 
+// Minimal read-only check used by the BMS diagnostics before it attempts
+// to publish a temporary test card. It confirms the saved key without
+// returning license, package, or card data.
+app.get('/api/admin/auth-check', requireAdmin, (_req, res) => {
+  res.json({ ok: true });
+});
+
 app.get('/api/admin/overview', requireAdmin, (req, res) => {
   const cards = Object.values(DB.cards);
   res.json({
@@ -2130,8 +2137,11 @@ function attachCollaboration(httpServer) {
 function requireActivatedDevice(req, res) {
   const licenseKey = canonicalLicenseKey(req.params.licenseKey || req.get('x-license-key'));
   const deviceId = req.get('x-device-id');
-  const isOwnerSession = licenseKey === OWNER_LICENSE_KEY && req.get('x-admin-key') === ADMIN_KEY;
-  if (isOwnerSession) return licenseKey;
+  if (licenseKey === OWNER_LICENSE_KEY) {
+    if (req.get('x-admin-key') === ADMIN_KEY) return licenseKey;
+    res.status(401).json({ ok: false, error: 'Hosted Admin Key is missing or does not match this server.' });
+    return null;
+  }
   if (!licenseKey || !deviceId) { res.status(401).json({ ok: false, error: 'Missing license key or device ID.' }); return null; }
   const lic = DB.licenses[licenseKey];
   const status = licenseStatusOf(lic);
